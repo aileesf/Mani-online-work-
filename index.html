@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mani Earning - Official</title>
+    <style>
+        :root { --main: #00d2ff; --dark: #0f0c29; --card: #16213e; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
+        .box { background: var(--card); padding: 30px; border-radius: 20px; width: 100%; max-width: 380px; text-align: center; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        h2 { color: var(--main); margin-bottom: 20px; }
+        input { width: 100%; padding: 14px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #1a1a2e; color: white; box-sizing: border-box; font-size: 16px; outline: none; }
+        .btn { width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--main); color: #000; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.3s; margin-top: 10px; }
+        .btn:hover { transform: scale(1.02); opacity: 0.9; }
+        #otpSection, #taskArea { display: none; }
+        .video-box { width: 100%; height: 220px; background: #000; border-radius: 15px; margin: 15px 0; overflow: hidden; border: 2px solid #333; }
+        .timer { font-size: 22px; color: #ff4757; font-weight: bold; margin: 10px 0; }
+        .status-bar { font-size: 14px; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 5px; margin-bottom: 10px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+<div class="box" id="loginBox">
+    <h2>MANI EARNING</h2>
+    <p>Mobile Number Likhein</p>
+    <input type="number" id="phone" placeholder="03xxxxxxxxx">
+    <button class="btn" onclick="showOtp()">Next</button>
+</div>
+
+<div class="box" id="otpSection">
+    <h2>Verify Code</h2>
+    <p>Code hasil karne ke liye button dabayein:</p>
+    <button class="btn" style="background:#25d366; color:white;" onclick="getOtpFromWa()">Get Code on WhatsApp</button>
+    <input type="number" id="otpInput" placeholder="Enter 4 Digit Code">
+    <button class="btn" onclick="verifyOtp()">Login Now</button>
+</div>
+
+<div class="box" id="taskArea">
+    <div class="status-bar">User: <span id="uName">...</span> | Videos: <span id="tCount">0</span>/5</div>
+    <div id="vBox" class="video-box">
+        <p style="padding-top: 90px;">Loading Video...</p>
+    </div>
+    <div class="timer" id="timer">Wait: 20s</div>
+    <button id="nextBtn" class="btn" style="display:none;" onclick="loadVideo()">Next Task</button>
+    <button id="withdrawBtn" class="btn" style="display:none; background:#2ecc71;" onclick="sendWithdraw()">💰 Get Payment</button>
+</div>
+
+<script>
+    // --- SIRF IN KO CHANGE KAREIN ---
+    const adminWA = "923000000000"; // <--- APNA WHATSAPP NUMBER
+    const loginOtp = "1234";         // <--- APNA CODE
+    const sheetCsv = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTTildP-Rx0H4WZgMf6a3-MIRgWPzE2tl6q2zCRbpwt6hn3dePKbpDCFLSqIeT933XINPQIO0LNJSDL/pub?gid=0&single=true&output=csv";
+    // --------------------------------
+
+    let userPhone = "";
+    let count = 0;
+
+    function showOtp() {
+        userPhone = document.getElementById('phone').value;
+        if(userPhone.length >= 10) {
+            document.getElementById('loginBox').style.display = 'none';
+            document.getElementById('otpSection').style.display = 'block';
+        } else { alert("Please enter a valid number!"); }
+    }
+
+    function getOtpFromWa() {
+        let msg = `Assalam-o-Alaikum Admin! Mera Number ${userPhone} hai. Mani Earning ka Login Code bhej dein.`;
+        window.location.href = `https://wa.me/${adminWA}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function verifyOtp() {
+        if(document.getElementById('otpInput').value === loginOtp) {
+            document.getElementById('otpSection').style.display = 'none';
+            document.getElementById('taskArea').style.display = 'block';
+            document.getElementById('uName').innerText = userPhone;
+            loadVideo();
+        } else { alert("Ghalat Code!"); }
+    }
+
+    async function loadVideo() {
+        document.getElementById('nextBtn').style.display = 'none';
+        try {
+            const res = await fetch(sheetCsv);
+            const data = await res.text();
+            const vUrl = data.split('\n')[0].trim();
+            let vId = vUrl.split('v=')[1]?.split('&')[0] || vUrl.split('/').pop();
+            
+            document.getElementById('vBox').innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${vId}?autoplay=1&controls=0" frameborder="0" allow="autoplay"></iframe>`;
+            
+            let t = 20;
+            document.getElementById('timer').style.display = 'block';
+            let itv = setInterval(() => {
+                t--;
+                document.getElementById('timer').innerText = "Wait: " + t + "s";
+                if(t <= 0) {
+                    clearInterval(itv);
+                    document.getElementById('timer').style.display = 'none';
+                    count++;
+                    document.getElementById('tCount').innerText = count;
+                    if(count >= 5) { document.getElementById('withdrawBtn').style.display = 'block'; }
+                    else { document.getElementById('nextBtn').style.display = 'block'; }
+                }
+            }, 1000);
+        } catch (e) { alert("Sheet Link Error!"); }
+    }
+
+    function sendWithdraw() {
+        let text = `Mani Earning: Task Complete! Number: ${userPhone}`;
+        window.location.href = `https://wa.me/${adminWA}?text=${encodeURIComponent(text)}`;
+    }
+</script>
+
+</body>
+</html>
